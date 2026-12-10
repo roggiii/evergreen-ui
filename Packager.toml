@@ -1,11 +1,11 @@
-# Installer definition for `cargo packager` (https://github.com/crabnebula-dev/cargo-packager).
+﻿# Installer definition for `cargo packager` (https://github.com/crabnebula-dev/cargo-packager).
 # One file produces the native package of the platform it runs on:
 #   Windows -> NSIS setup.exe and WiX MSI, macOS -> .dmg, Linux -> .deb and .AppImage
 name = "evergreen"
 product-name = "Evergreen UI"
 # Reverse-DNS id; change it to one you own before shipping.
 identifier = "dev.evergreen.app"
-version = "0.1.0"
+version = "0.1.1"
 description = "Evergreen UI desktop app"
 authors = ["Evergreen UI contributors"]
 license-file = "LICENSE-MIT"
