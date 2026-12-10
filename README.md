@@ -41,9 +41,10 @@ cargo packager --release
 ```
 
 Output in `dist/`: Windows `setup.exe` and `.msi`, macOS `.dmg`, Linux `.deb` and `.AppImage`.
-A release is created by pushing a tag: `git tag v0.1.0 && git push --tags`. `release.yml` builds
-every platform and creates a **draft** release that you publish yourself. Before the first release,
-change `identifier` in `Packager.toml` to your own ID.
+A release is created by pushing a tag: `git tag v0.1.2 && git push --tags`. `release.yml` builds
+the platforms listed in its matrix (Windows only for now) and creates a **draft** release that you
+publish yourself. The `identifier` in `Packager.toml` is `io.github.roggiii.evergreen-ui`; do not
+change it once users have installed the app.
 
 ## Automatic updates (own code, `crates/update`)
 
@@ -75,9 +76,8 @@ While the repo or key is not set, updates stay off and the app says so.
   complete signed `.app` there, because replacing only the executable would break the bundle's
   signature. Until then the macOS update path is untested.
 
-## Still open before a real release
+## Still open
 
-A real icon in `assets/` (currently a placeholder), `identifier` in `Packager.toml`, building the
-`cargo packager` installers once for real (so far written from the docs only), and running the update
-chain once with a real test release (download and swap of the executable have so far only been tested
-against a fake network).
+Linux and macOS installers (their `cargo packager` configuration is untested and the jobs are
+disabled in `release.yml`), OS code-signing certificates, and macOS notarization. The Windows
+installers and the update chain have been built and tested with real releases.
