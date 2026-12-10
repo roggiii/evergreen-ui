@@ -19,7 +19,7 @@ jobs:
           # Windows only for the first releases. Re-enable the other two to ship them too; users
           # on a platform without a signed payload in the release get no automatic update.
           # - { os: ubuntu-22.04, formats: "deb,appimage" }
-          - { os: windows-latest, formats: "nsis,msi" }
+          - { os: windows-latest, formats: "nsis,wix" }
           # - { os: macos-latest, formats: "dmg" }
     runs-on: ${{ matrix.os }}
     steps:
@@ -54,7 +54,7 @@ jobs:
             /tr http://timestamp.digicert.com /td SHA256 target/release/evergreen.exe
           rm -f "$RUNNER_TEMP/cert.pfx"
       - run: cargo install cargo-packager --locked
-      - run: cargo packager --release --formats ${{ matrix.formats }}
+      - run: cargo packager --config Packager.toml --formats ${{ matrix.formats }}
       # The signed update payload the running app downloads. A missing EVERGREEN_UPDATE_KEY fails
       # the build: a release without an update signature must not exist.
       - name: Signed update payload
