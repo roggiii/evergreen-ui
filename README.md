@@ -1,35 +1,38 @@
 # Evergreen UI
 
-Grundprogramm für eine Desktop-UI in Rust (egui/eframe), aufgebaut wie die ArtCraft-Projekte
-(z. B. pdfcraft): UI-freie Logik, dünne UI-Schicht, Tests, ein lokaler CI-Befehl und native Installer.
+A base program for a cross-platform desktop UI in Rust (egui/eframe), structured like the ArtCraft
+projects (for example pdfcraft): UI-free logic, a thin UI layer, tests, one local CI command and
+native installers. Updates are built in and signed.
 
-## Aufbau
+## Layout
 
-| Pfad | Inhalt |
+| Path | Contents |
 |---|---|
-| `crates/core` | Zustand und Befehle (`Command`, `State`), kennt keine UI. Unit-Tests direkt im Modul. |
-| `crates/ui` | egui-Oberfläche. `EvergreenApp::show` zeichnet in ein `Ui`, damit Tests ohne Fenster laufen. |
-| `crates/ui/tests/it` | Integrationstests mit `egui_kittest` (ein Test-Binary pro Crate). |
-| `apps/evergreen` | Die ausführbare App (`main.rs`). |
-| `xtask` | `cargo xtask ci` = `fmt --check`, `clippy -D warnings`, `test`. |
-| `Packager.toml` | Installer-Definition für `cargo packager`. |
-| `.github/workflows` | `ci.yml` (Linux, Windows, macOS) und `release.yml` (Installer als Entwurf-Release). |
+| `crates/core` | State and commands (`Command`, `State`); knows nothing about the UI. Unit tests live in the module. |
+| `crates/ui` | The egui interface. `EvergreenApp::show` draws into a `Ui`, so tests run without a window. |
+| `crates/ui/tests/it` | Integration tests with `egui_kittest` (one test binary per crate). |
+| `crates/update` | The self-updater (see below). |
+| `apps/evergreen` | The executable app (`main.rs`). |
+| `xtask` | `cargo xtask ci` = `fmt --check`, `clippy -D warnings`, `test`; also `keygen` and `update-payload`. |
+| `Packager.toml` | Installer definition for `cargo packager`. |
+| `.github/workflows` | `ci.yml` (Linux, Windows, macOS) and `release.yml` (installers as a draft release). |
 
-Regel wie bei ArtCraft: Die Oberfläche ändert den Zustand nur über `Command`. So kann später
-eine CLI oder Automatisierung alles, was ein Fenster kann.
+Rule, as in ArtCraft: the UI changes state only through `Command`. That way a CLI or automation can
+later do everything a window can.
 
-## Entwickeln
+## Development
 
-Voraussetzung: Rust (<https://rustup.rs>), unter Linux zusätzlich
+Requires Rust (<https://rustup.rs>). On Linux you also need
 `libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev`.
+On Windows you need the Visual Studio Build Tools with the C++ workload.
 
 ```sh
-cargo run -p evergreen        # App starten
-cargo test --workspace      # Tests
-cargo xtask ci              # alle Prüfungen wie in der CI
+cargo run -p evergreen        # start the app
+cargo test --workspace        # tests
+cargo xtask ci                # all checks, same as CI
 ```
 
-## Installer bauen
+## Building installers
 
 ```sh
 cargo install cargo-packager --locked
@@ -37,44 +40,44 @@ cargo build --release -p evergreen
 cargo packager --release
 ```
 
-Ergebnis in `dist/`: Windows `setup.exe` und `.msi`, macOS `.dmg`, Linux `.deb` und `.AppImage`.
-Ein Release entsteht per Tag: `git tag v0.1.0 && git push --tags`. `release.yml` baut alle Plattformen
-und legt einen **Entwurf** an, den du selbst veröffentlichst. Vorher in `Packager.toml` den
-`identifier` auf eine eigene ID ändern.
+Output in `dist/`: Windows `setup.exe` and `.msi`, macOS `.dmg`, Linux `.deb` and `.AppImage`.
+A release is created by pushing a tag: `git tag v0.1.0 && git push --tags`. `release.yml` builds
+every platform and creates a **draft** release that you publish yourself. Before the first release,
+change `identifier` in `Packager.toml` to your own ID.
 
-## Automatische Updates (eigener Code, `crates/update`)
+## Automatic updates (own code, `crates/update`)
 
-Die App prüft beim Start (abschaltbar) die GitHub-Releases, zeigt „Update auf x.y.z und Neustart“
-und ersetzt sich nach einem Klick selbst. Sicherheit:
+On start (can be switched off) the app checks the GitHub releases, offers "Update to x.y.z and
+restart" and replaces itself after one click. Security:
 
-- Nur HTTPS zu `api.github.com`, `github.com/<repo>/releases/download/` und GitHubs Download-Hosts.
-- Jedes Update-Paket muss mit **Ed25519** signiert sein (Dateiname und Inhalt); der öffentliche
-  Schlüssel steckt in der App. Falscher Schlüssel, geänderte Bytes oder ein umbenanntes altes Paket
-  werden abgelehnt. Keine Downgrades, keine Vorabversionen, kein Entwurf.
-- Der Release-Workflow bricht ab, wenn der Signaturschlüssel fehlt: kein Release ohne Signatur.
+- HTTPS only, to `api.github.com`, `github.com/<repo>/releases/download/` and GitHub's download hosts.
+- Every update package must be signed with **Ed25519** (file name and contents). The public key is
+  built into the app. A wrong key, changed bytes or a renamed old package are rejected. No downgrades,
+  no pre-releases, no drafts.
+- The release workflow fails if the signing key is missing: no release without a signature.
 
-Einmalig einrichten:
+One-time setup:
 
-1. `UPDATE_REPO` in `crates/core/src/lib.rs` auf dein Repo setzen (`owner/name`).
-2. `cargo xtask keygen <Datei außerhalb des Repos>` ausführen, den ausgegebenen öffentlichen
-   Schlüssel in `UPDATE_PUBLIC_KEY` eintragen, den Inhalt der Datei als GitHub-Secret
-   `EVERGREEN_UPDATE_KEY` speichern. Der private Schlüssel gehört nie ins Repo.
-3. Tag pushen, Entwurf prüfen, veröffentlichen. Erst veröffentlichte Releases werden angeboten.
+1. Set `UPDATE_REPO` in `crates/core/src/lib.rs` to your repository (`owner/name`).
+2. Run `cargo xtask keygen <file outside the repo>`, put the printed public key into
+   `UPDATE_PUBLIC_KEY`, and store the file's contents as the GitHub secret `EVERGREEN_UPDATE_KEY`.
+   The private key never belongs in the repo.
+3. Push a tag, check the draft, publish it. Only published releases are offered to users.
 
-Solange Repo oder Schlüssel nicht gesetzt sind, bleiben Updates aus und die App sagt das.
+While the repo or key is not set, updates stay off and the app says so.
 
-## Betriebssystem-Signierung (Zertifikate)
+## Operating-system signing (certificates)
 
-- **Windows:** Secrets `WINDOWS_CERT_PFX_BASE64` und `WINDOWS_CERT_PASSWORD` setzen, dann signiert
-  `release.yml` die EXE vor dem Verpacken. Ohne Secrets gibt es eine Warnung im Lauf und
-  SmartScreen warnt Nutzer beim Installieren.
-- **macOS:** Developer-ID-Signierung und Notarisierung sind noch nicht eingebaut. Das Update muss
-  dort ein komplettes signiertes `.app` liefern, denn das Ersetzen nur der Programmdatei würde die
-  Signatur des Bundles brechen. Bis dahin ist macOS-Update ungeprüft.
+- **Windows:** set the secrets `WINDOWS_CERT_PFX_BASE64` and `WINDOWS_CERT_PASSWORD`; `release.yml`
+  then signs the EXE before packaging. Without them the run prints a warning and SmartScreen warns
+  users during installation.
+- **macOS:** Developer ID signing and notarization are not built in yet. The update has to deliver a
+  complete signed `.app` there, because replacing only the executable would break the bundle's
+  signature. Until then the macOS update path is untested.
 
-## Noch offen vor einem echten Release
+## Still open before a real release
 
-Eigenes Icon in `assets/` (jetzt Platzhalter), `identifier` in `Packager.toml`, die Installer-
-Konfiguration von `cargo packager` einmal real bauen (bisher nur aus der Doku geschrieben), und die
-Update-Kette einmal mit einem echten Test-Release durchspielen (Download und Austausch der EXE sind
-bisher nur mit gefälschtem Netzwerk getestet).
+A real icon in `assets/` (currently a placeholder), `identifier` in `Packager.toml`, building the
+`cargo packager` installers once for real (so far written from the docs only), and running the update
+chain once with a real test release (download and swap of the executable have so far only been tested
+against a fake network).
