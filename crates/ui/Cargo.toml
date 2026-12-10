@@ -1,0 +1,19 @@
+[package]
+name = "evergreen-ui"
+description = "Evergreen UI's egui interface"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+evergreen-core = { workspace = true }
+evergreen-update = { workspace = true }
+egui = { workspace = true }
+eframe = { workspace = true }
+
+[dev-dependencies]
+egui_kittest = { workspace = true }
