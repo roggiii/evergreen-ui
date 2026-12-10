@@ -1,6 +1,9 @@
 // No console window next to the GUI in Windows release builds.
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 
+/// The same PNG the installers use (`Packager.toml`), so the window matches the installed app.
+const APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/icon.png");
+
 fn main() -> eframe::Result {
     if std::env::args().any(|arg| arg == "--version") {
         println!("evergreen {}", evergreen_core::version());
@@ -12,11 +15,17 @@ fn main() -> eframe::Result {
         evergreen_update::apply::clean_up_after_update(&exe);
     }
 
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_title("Evergreen UI")
+        .with_inner_size([480.0, 320.0])
+        .with_min_inner_size([320.0, 200.0]);
+    // The window and taskbar icon; without it Windows shows the generic placeholder.
+    match eframe::icon_data::from_png_bytes(APP_ICON_PNG) {
+        Ok(icon) => viewport = viewport.with_icon(icon),
+        Err(err) => eprintln!("evergreen: the window icon could not be read: {err}"),
+    }
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title("Evergreen UI")
-            .with_inner_size([480.0, 320.0])
-            .with_min_inner_size([320.0, 200.0]),
+        viewport,
         ..Default::default()
     };
     eframe::run_native(
@@ -24,4 +33,16 @@ fn main() -> eframe::Result {
         options,
         Box::new(|cc| Ok(Box::new(evergreen_ui::EvergreenApp::new(cc)))),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_bundled_icon_decodes_as_a_window_icon() {
+        let icon = eframe::icon_data::from_png_bytes(APP_ICON_PNG).expect("the bundled PNG decodes");
+        assert!(icon.width > 0 && icon.height > 0);
+        assert_eq!(icon.rgba.len(), (icon.width * icon.height * 4) as usize);
+    }
 }
