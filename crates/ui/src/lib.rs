@@ -1,17 +1,51 @@
 //! The egui interface. All state changes go through [`evergreen_core::Command`].
 
+// The submodules are parts of this module, split off for size: they share its imports.
+#![allow(clippy::wildcard_imports)]
+
 use std::sync::Arc;
 
 use evergreen_core::{Command, State, Theme};
 use evergreen_update::{Config, Status, Updater, UreqHttp};
 
+#[cfg(debug_assertions)]
+mod debug_menu;
+pub mod mascot;
+mod shell;
+mod style;
+mod update_popup;
+mod widgets;
+use style::*;
+use update_popup::UpdatePopup;
+use widgets::*;
+
 /// Key under which eframe stores the persisted [`State`].
 const STORAGE_KEY: &str = "evergreen.state";
+
+/// The blue of the selection, the icons and the main button.
+const BLUE: egui::Color32 = egui::Color32::from_rgb(15, 108, 189);
+const ORANGE: egui::Color32 = egui::Color32::from_rgb(205, 120, 10);
+
+/// Room kept below the page body for the status line and the version.
+const FOOTER_HEIGHT: f32 = 40.0;
+/// Height of the status line. Fixed, so that nothing moves when its content changes.
+const FOOTER_LINE: f32 = 22.0;
+/// The menus of the menu bar and their submenus keep one width, whatever is in them.
+const MENU_WIDTH: f32 = 380.0;
+/// Room for the update part of "Einstellungen", so that the menu keeps its size.
+const UPDATES_HEIGHT: f32 = 64.0;
+
+/// A window is open that everything else has to wait for.
+fn modal_open(ctx: &egui::Context) -> bool {
+    ctx.memory(|m| m.top_modal_layer().is_some())
+}
 
 /// The application: the state, the updater and the code that draws them.
 pub struct EvergreenApp {
     pub state: State,
     pub updater: Updater,
+    /// The window that offers a new version.
+    update_popup: UpdatePopup,
 }
 
 impl Default for EvergreenApp {
@@ -20,6 +54,7 @@ impl Default for EvergreenApp {
         Self {
             state: State::default(),
             updater: Updater::disabled(),
+            update_popup: UpdatePopup::default(),
         }
     }
 }
@@ -46,128 +81,18 @@ impl EvergreenApp {
         if state.check_updates_at_start {
             updater.check();
         }
-        Self { state, updater }
-    }
-
-    /// Draws the whole window content into `ui` and runs the commands the user triggered.
-    ///
-    /// Kept apart from `eframe::App` so tests can draw it with `egui_kittest` without a window.
-    pub fn show(&mut self, ui: &mut egui::Ui) {
-        let mut commands = Vec::new();
-
-        ui.heading("Evergreen UI");
-        ui.label(format!("Count: {}", self.state.count));
-        ui.horizontal(|ui| {
-            if ui.button("Increment").clicked() {
-                commands.push(Command::Increment);
-            }
-            if ui.button("Decrement").clicked() {
-                commands.push(Command::Decrement);
-            }
-            if ui.button("Reset").clicked() {
-                commands.push(Command::Reset);
-            }
-        });
-
-        ui.separator();
-        ui.horizontal(|ui| {
-            ui.label("Theme");
-            for (theme, name) in [
-                (Theme::System, "System"),
-                (Theme::Light, "Light"),
-                (Theme::Dark, "Dark"),
-            ] {
-                if ui.selectable_label(self.state.theme == theme, name).clicked() {
-                    commands.push(Command::SetTheme(theme));
-                }
-            }
-        });
-
-        ui.separator();
-        self.show_updates(ui, &mut commands);
-        ui.weak(format!("Version {}", evergreen_core::version()));
-
-        for command in commands {
-            self.state.apply(command);
-            if let Command::SetTheme(theme) = command {
-                apply_theme(ui.ctx(), theme);
-            }
+        Self {
+            state,
+            updater,
+            ..Self::default()
         }
     }
-
-    /// The update section: what is going on, and the one button that moves it on.
-    fn show_updates(&mut self, ui: &mut egui::Ui, commands: &mut Vec<Command>) {
-        let status = self.updater.poll().clone();
-        let mut restart = false;
-        ui.horizontal(|ui| match &status {
-            Status::Unavailable(_) | Status::UpToDate | Status::Idle | Status::Failed(_) => {
-                if !matches!(status, Status::Unavailable(_)) && ui.button("Check for updates").clicked() {
-                    self.updater.check();
-                }
-            }
-            Status::Checking => {
-                ui.spinner();
-                ui.label("Checking for updates…");
-            }
-            Status::Available { version, .. } => {
-                if ui.button(format!("Update to {version} and restart")).clicked() {
-                    self.updater.download(true);
-                }
-            }
-            Status::Downloading { version } => {
-                ui.spinner();
-                ui.label(format!("Downloading {version}…"));
-            }
-            Status::Ready { version } => {
-                if ui.button(format!("Restart to finish update to {version}")).clicked() {
-                    restart = true;
-                }
-            }
-            Status::Restarting => {
-                ui.label("Restarting…");
-            }
-        });
-        match &status {
-            Status::UpToDate => {
-                ui.label("Evergreen UI is up to date.");
-            }
-            Status::Failed(why) => {
-                ui.colored_label(ui.visuals().error_fg_color, format!("Update failed: {why}"));
-            }
-            Status::Unavailable(why) => {
-                ui.weak(format!("Updates off: {why}."));
-            }
-            _ => {}
-        }
-        if !matches!(status, Status::Unavailable(_)) {
-            let mut at_start = self.state.check_updates_at_start;
-            if ui
-                .checkbox(&mut at_start, "Check for updates when Evergreen UI starts")
-                .changed()
-            {
-                commands.push(Command::SetCheckUpdatesAtStart(at_start));
-            }
-        }
-        if restart {
-            self.updater.install_and_restart();
-        }
-        if matches!(self.updater.status(), Status::Restarting) {
-            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
-        }
-    }
-}
-
-fn apply_theme(ctx: &egui::Context, theme: Theme) {
-    ctx.set_theme(match theme {
-        Theme::System => egui::ThemePreference::System,
-        Theme::Light => egui::ThemePreference::Light,
-        Theme::Dark => egui::ThemePreference::Dark,
-    });
 }
 
 impl eframe::App for EvergreenApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ui, |ui| self.show(ui));
+        mascot::show(ui.ctx());
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {

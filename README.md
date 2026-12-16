@@ -9,7 +9,7 @@ native installers. Updates are built in and signed.
 | Path | Contents |
 |---|---|
 | `crates/core` | State and commands (`Command`, `State`); knows nothing about the UI. Unit tests live in the module. |
-| `crates/ui` | The egui interface. `EvergreenApp::show` draws into a `Ui`, so tests run without a window. |
+| `crates/ui` | The egui interface; its design rules are in `UI-design.md`. `EvergreenApp::show` draws into a `Ui`, so tests run without a window. |
 | `crates/ui/tests/it` | Integration tests with `egui_kittest` (one test binary per crate). |
 | `crates/update` | The self-updater (see below). |
 | `apps/evergreen` | The executable app (`main.rs`). |
@@ -48,8 +48,8 @@ change it once users have installed the app.
 
 ## Automatic updates (own code, `crates/update`)
 
-On start (can be switched off) the app checks the GitHub releases, offers "Update to x.y.z and
-restart" and replaces itself after one click. Security:
+On start (can be switched off) the app checks the GitHub releases, opens a window that offers the
+new version, shows the download progress and replaces itself after one click. Security:
 
 - HTTPS only, to `api.github.com`, `github.com/<repo>/releases/download/` and GitHub's download hosts.
 - Every update package must be signed with **Ed25519** (file name and contents). The public key is

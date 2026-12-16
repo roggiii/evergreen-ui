@@ -17,8 +17,9 @@ fn main() -> eframe::Result {
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Evergreen UI")
-        .with_inner_size([480.0, 320.0])
-        .with_min_inner_size([320.0, 200.0]);
+        .with_inner_size([1400.0, 860.0])
+        // Small enough to fill half a screen, also with Windows scaling.
+        .with_min_inner_size([640.0, 500.0]);
     // The window and taskbar icon; without it Windows shows the generic placeholder.
     match eframe::icon_data::from_png_bytes(APP_ICON_PNG) {
         Ok(icon) => viewport = viewport.with_icon(icon),

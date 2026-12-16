@@ -14,6 +14,7 @@ evergreen-core = { workspace = true }
 evergreen-update = { workspace = true }
 egui = { workspace = true }
 eframe = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 egui_kittest = { workspace = true }
