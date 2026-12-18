@@ -9,7 +9,11 @@ Regeln für die Oberfläche (`crates/ui`). Wer etwas Neues baut, hält sich dara
 
 ## Aufbau
 
-- Von oben nach unten: Menüleiste („Datei“, „Einstellungen“), Ribbon, Inhalt, Statuszeile.
+- Das Fenster hat keine Titelleiste von Windows; das Programm zeichnet seine eigene
+  (`show_title_bar`, 32 hoch): links Icon und Name, rechts der Link „GitHub“ (öffnet
+  `github.com/<UPDATE_REPO>`) und dann Minimieren, Maximieren, Schließen. Ziehen verschiebt das
+  Fenster, Doppelklick maximiert.
+- Von oben nach unten: Titelleiste, Menüleiste („Datei“, „Einstellungen“), Ribbon, Inhalt, Statuszeile.
 - Ribbon-Knöpfe sind 54 hoch, mit gezeichnetem blauem Icon über dem Namen (`widgets.rs`).
   Zusammengehöriges steht nebeneinander, Gruppen trennt ein Strich.
 - Die Statuszeile hat eine feste Höhe. Ganz rechts steht die Version; wartet ein Update, steht

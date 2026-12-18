@@ -65,3 +65,17 @@ pub(crate) fn reset_icon(painter: &egui::Painter, area: egui::Rect) {
     painter.line_segment([start, start + egui::vec2(0.5, -5.5)], line);
     painter.line_segment([start, start + egui::vec2(-5.5, -0.5)], line);
 }
+
+/// A branch of three dots: the sign of a repository.
+pub(crate) fn repository_icon(painter: &egui::Painter, area: egui::Rect, color: egui::Color32) {
+    let line = egui::Stroke::new(1.4, color);
+    let at = |x: f32, y: f32| egui::pos2(area.left() + area.width() * x, area.top() + area.height() * y);
+    let (top, bottom, side) = (at(0.25, 0.14), at(0.25, 0.86), at(0.75, 0.3));
+    let fork = at(0.25, 0.62);
+    painter.line_segment([top, bottom], line);
+    painter.line_segment([side, at(0.75, 0.42)], line);
+    painter.line_segment([at(0.75, 0.42), fork], line);
+    for dot in [top, bottom, side] {
+        painter.circle_filled(dot, 2.2, color);
+    }
+}

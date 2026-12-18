@@ -26,6 +26,8 @@ const STORAGE_KEY: &str = "evergreen.state";
 const BLUE: egui::Color32 = egui::Color32::from_rgb(15, 108, 189);
 const ORANGE: egui::Color32 = egui::Color32::from_rgb(205, 120, 10);
 
+/// The height of the title bar that replaces the one of Windows.
+const TITLE_BAR_HEIGHT: f32 = 32.0;
 /// Room kept below the page body for the status line and the version.
 const FOOTER_HEIGHT: f32 = 40.0;
 /// Height of the status line. Fixed, so that nothing moves when its content changes.
@@ -46,6 +48,8 @@ pub struct EvergreenApp {
     pub updater: Updater,
     /// The window that offers a new version.
     update_popup: UpdatePopup,
+    /// The program draws its own title bar (with the link to GitHub); the window has none of Windows.
+    pub(crate) own_title_bar: bool,
 }
 
 impl Default for EvergreenApp {
@@ -55,6 +59,7 @@ impl Default for EvergreenApp {
             state: State::default(),
             updater: Updater::disabled(),
             update_popup: UpdatePopup::default(),
+            own_title_bar: true,
         }
     }
 }
@@ -91,6 +96,12 @@ impl EvergreenApp {
 
 impl eframe::App for EvergreenApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if self.own_title_bar {
+            egui::Panel::top("title_bar")
+                .frame(egui::Frame::NONE)
+                .exact_size(TITLE_BAR_HEIGHT)
+                .show(ui, |ui| self.show_title_bar(ui));
+        }
         egui::CentralPanel::default().show(ui, |ui| self.show(ui));
         mascot::show(ui.ctx());
     }

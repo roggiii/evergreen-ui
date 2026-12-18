@@ -63,3 +63,30 @@ fn a_debug_build_says_so_and_can_simulate_an_update() {
     assert!(h.query_by_label("Update verfügbar").is_none());
     h.get_by_label("Update auf 9.9.9");
 }
+
+#[test]
+fn the_github_link_stands_in_the_title_bar_left_of_the_window_buttons() {
+    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 200.0)).build_ui_state(
+        |ui, app: &mut EvergreenApp| app.show_title_bar(ui),
+        EvergreenApp::default(),
+    );
+    h.run();
+    let link = h.get_by_label("GitHub").rect();
+    let minimize = h.get_by_label("Fenster minimieren").rect();
+    let maximize = h.get_by_label("Fenster maximieren").rect();
+    let close = h.get_by_label("Fenster schließen").rect();
+    assert!(
+        link.right() <= minimize.left() + 0.5,
+        "link {link:?} left of minimize {minimize:?}"
+    );
+    assert!(minimize.right() <= maximize.left() + 0.5 && maximize.right() <= close.left() + 0.5);
+    assert!(close.right() > 1400.0 - 40.0, "close is at the right edge: {close:?}");
+    for part in [link, minimize, maximize] {
+        assert!((part.center().y - close.center().y).abs() < 1.0, "one line: {part:?}");
+    }
+    assert!(link.width() > 40.0, "a sign and the word: {} px", link.width());
+    // The menu bar of the program does not carry the link.
+    let mut h = harness();
+    h.run();
+    assert!(h.query_by_label("GitHub").is_none());
+}
